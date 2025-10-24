@@ -1,0 +1,27 @@
+# Cursor Rules para MCP Voo
+# Este arquivo configura o comportamento do Cursor com o servidor MCP
+
+## Servidor MCP Configurado
+- Servidor: flight-booking
+- Comando: python servidor/server.py
+- Transporte: STDIO
+
+## Ferramentas Disponíveis
+- search_flights: Busca voos entre origem e destino
+- create_booking: Cria reservas de voo
+
+## Recursos Disponíveis  
+- data://airports: Lista de aeroportos
+- data://config: Configurações do sistema
+
+## Prompts Disponíveis
+- travel_assistant_prompt: Assistente de viagens
+- flight_analysis_prompt: Análise de voos
+- booking_confirmation_prompt: Confirmação de reserva
+
+## Como Usar
+1. O Cursor detectará automaticamente o servidor MCP
+2. Use as ferramentas para buscar voos e fazer reservas
+3. Consulte os recursos para obter informações sobre aeroportos
+4. Use os prompts para gerar conversações estruturadas
+

@@ -1,0 +1,2 @@
+# Dependências do projeto MCP Voo
+fastmcp>=2.12.5

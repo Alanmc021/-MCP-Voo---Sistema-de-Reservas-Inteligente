@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Voo - Sistema de Reservas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 1200px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: row;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .debug-panel {
+            width: 400px;
+            background: #f8f9fa;
+            border-left: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+            max-height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.assistant {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 5px;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: white;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .quick-actions {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .quick-actions h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .quick-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            background: white;
+            border: 2px solid #e9ecef;
+            color: #667eea;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .quick-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .status {
+            padding: 10px 20px;
+            background: #e8f5e8;
+            color: #2d5a2d;
+            border-left: 4px solid #4caf50;
+            margin: 10px 20px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status.error {
+            background: #ffeaea;
+            color: #d32f2f;
+            border-left-color: #f44336;
+        }
+
+        /* Debug Panel Styles */
+        .debug-header {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+            text-align: center;
+            border-bottom: 1px solid #34495e;
+        }
+
+        .debug-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .debug-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .debug-item-header {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            font-weight: 600;
+            font-size: 0.9em;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .debug-item-content {
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8em;
+            line-height: 1.4;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .debug-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            padding: 6px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .debug-step-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            font-weight: bold;
+        }
+
+        .debug-step-1 { background: #3498db; color: white; }
+        .debug-step-2 { background: #e74c3c; color: white; }
+        .debug-step-3 { background: #f39c12; color: white; }
+        .debug-step-4 { background: #27ae60; color: white; }
+
+        .json-code {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .toggle-debug {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            z-index: 1000;
+        }
+
+        .debug-panel.hidden {
+            display: none;
+        }
+
+        .debug-panel.visible {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+    <button class="toggle-debug" onclick="toggleDebugPanel()">
+        🔧 Debug MCP
+    </button>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="header">
+                <h1>✈️ MCP Voo</h1>
+                <p>Sistema Inteligente de Reservas de Voos</p>
+            </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="message assistant">
+                <div class="message-content">
+                    👋 Olá! Sou seu assistente de viagens inteligente. 
+                    Posso ajudar você a:
+                    <br>• 🛫 Buscar voos
+                    <br>• 🧠 Fazer análises inteligentes
+                    <br>• 📝 Criar reservas
+                    <br><br>Como posso ajudar você hoje?
+                </div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            Processando sua solicitação...
+        </div>
+
+        <div class="quick-actions">
+            <h3>🚀 Ações Rápidas:</h3>
+            <div class="quick-buttons">
+                <button class="quick-btn" onclick="sendQuickMessage('Buscar voos de São Paulo para Rio de Janeiro')">
+                    🛫 Buscar Voos
+                </button>
+                <button class="quick-btn" onclick="sendQuickMessage('Fazer análise inteligente de voos')">
+                    🧠 Análise IA
+                </button>
+                <button class="quick-btn" onclick="sendQuickMessage('Reservar voo FL123 para João Silva')">
+                    📝 Reservar
+                </button>
+                <button class="quick-btn" onclick="sendQuickMessage('Mostrar aeroportos disponíveis')">
+                    🏢 Aeroportos
+                </button>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-group">
+                <input type="text" id="messageInput" placeholder="Digite sua mensagem..." 
+                       onkeypress="handleKeyPress(event)">
+                <button class="btn" onclick="sendMessage()" id="sendBtn">
+                    Enviar
+                </button>
+            </div>
+        </div>
+
+        <!-- Debug Panel -->
+        <div class="debug-panel hidden" id="debugPanel">
+            <div class="debug-header">
+                🔧 Debug MCP - JSON-RPC 2.0
+            </div>
+            <div class="debug-content" id="debugContent">
+                <div class="debug-item">
+                    <div class="debug-item-header">
+                        📡 Status da Conexão
+                    </div>
+                    <div class="debug-item-content">
+                        <div class="debug-step">
+                            <div class="debug-step-icon debug-step-1">1</div>
+                            <span>Frontend → Python Server (3000)</span>
+                        </div>
+                        <div class="debug-step">
+                            <div class="debug-step-icon debug-step-2">2</div>
+                            <span>Python Server → OpenAI API</span>
+                        </div>
+                        <div class="debug-step">
+                            <div class="debug-step-icon debug-step-3">3</div>
+                            <span>OpenAI → MCP Server (8080)</span>
+                        </div>
+                        <div class="debug-step">
+                            <div class="debug-step-icon debug-step-4">4</div>
+                            <span>MCP Server → Resposta</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const loading = document.getElementById('loading');
+        const status = document.getElementById('status');
+
+        function showStatus(message, isError = false) {
+            status.textContent = message;
+            status.className = `status show ${isError ? 'error' : ''}`;
+            setTimeout(() => {
+                status.className = 'status';
+            }, 3000);
+        }
+
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = content;
+            
+            messageDiv.appendChild(contentDiv);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showLoading() {
+            loading.classList.add('show');
+            sendBtn.disabled = true;
+        }
+
+        function hideLoading() {
+            loading.classList.remove('show');
+            sendBtn.disabled = false;
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Adicionar mensagem do usuário
+            addMessage(message, true);
+            messageInput.value = '';
+            
+            showLoading();
+            showStatus('Conectando com servidor MCP...');
+
+            // Debug: Mostrar início do processo
+            addDebugStep('🚀', 'Iniciando Processo', `Usuário enviou: "${message}"`);
+            updateDebugConnection(1);
+
+            try {
+                // Debug: Mostrar chamada para servidor Python
+                addDebugStep('📡', 'Chamada Frontend → Python', 'Enviando requisição para /api/chat', {
+                    method: 'POST',
+                    url: '/api/chat',
+                    body: { message: message }
+                });
+                updateDebugConnection(2);
+
+                // Chamar servidor Python real
+                const response = await callMCPServer(message);
+                
+                // Debug: Mostrar resposta do servidor
+                addDebugStep('✅', 'Resposta Python → Frontend', 'Resposta recebida com sucesso', {
+                    response: response.response.substring(0, 100) + '...',
+                    timestamp: new Date().toISOString()
+                });
+                
+                // Debug: Mostrar informações detalhadas do servidor
+                if (response.debug_info) {
+                    addDebugStep('🔍', 'Debug Info do Servidor', `MCP Calls: ${response.debug_info.mcp_calls.length}, OpenAI Calls: ${response.debug_info.openai_calls.length}`, {
+                        mcp_calls: response.debug_info.mcp_calls,
+                        openai_calls: response.debug_info.openai_calls,
+                        processing_time: response.debug_info.processing_time
+                    });
+                }
+                
+                updateDebugConnection(4);
+                
+                hideLoading();
+                showStatus('Resposta recebida com sucesso!');
+                
+                // Adicionar resposta do assistente
+                addMessage(response.response, false);
+                
+            } catch (error) {
+                // Debug: Mostrar erro
+                addDebugStep('❌', 'Erro no Processo', `Erro: ${error.message}`, {
+                    error: error.message,
+                    stack: error.stack
+                });
+                updateDebugConnection(0);
+                
+                hideLoading();
+                showStatus('Erro ao processar solicitação', true);
+                addMessage('❌ Desculpe, ocorreu um erro ao processar sua solicitação. Tente novamente.', false);
+            }
+        }
+
+        async function callMCPServer(message) {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: message })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            return data; // Retornar objeto completo com debug_info
+        }
+
+
+        function sendQuickMessage(message) {
+            messageInput.value = message;
+            sendMessage();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Debug Panel Functions
+        function toggleDebugPanel() {
+            const panel = document.getElementById('debugPanel');
+            const button = document.querySelector('.toggle-debug');
+            
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                panel.classList.add('visible');
+                button.textContent = '❌ Fechar Debug';
+            } else {
+                panel.classList.add('hidden');
+                panel.classList.remove('visible');
+                button.textContent = '🔧 Debug MCP';
+            }
+        }
+
+        function addDebugStep(step, title, content, jsonData = null) {
+            const debugContent = document.getElementById('debugContent');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            const debugItem = document.createElement('div');
+            debugItem.className = 'debug-item';
+            debugItem.innerHTML = `
+                <div class="debug-item-header">
+                    <span>${step}</span>
+                    <span>${title}</span>
+                    <span style="margin-left: auto; font-size: 0.8em; color: #666;">${timestamp}</span>
+                </div>
+                <div class="debug-item-content">
+                    <div>${content}</div>
+                    ${jsonData ? `<div class="json-code">${JSON.stringify(jsonData, null, 2)}</div>` : ''}
+                </div>
+            `;
+            
+            debugContent.insertBefore(debugItem, debugContent.firstChild);
+            
+            // Manter apenas os últimos 10 itens
+            const items = debugContent.querySelectorAll('.debug-item');
+            if (items.length > 10) {
+                debugContent.removeChild(items[items.length - 1]);
+            }
+        }
+
+        function updateDebugConnection(status) {
+            const steps = document.querySelectorAll('.debug-step');
+            steps.forEach((step, index) => {
+                const icon = step.querySelector('.debug-step-icon');
+                if (index < status) {
+                    icon.style.background = '#27ae60';
+                } else {
+                    icon.style.background = index === 0 ? '#3498db' : index === 1 ? '#e74c3c' : index === 2 ? '#f39c12' : '#27ae60';
+                }
+            });
+        }
+
+        // Focar no input quando a página carregar
+        window.onload = function() {
+            messageInput.focus();
+            addDebugStep('🔧', 'Sistema Iniciado', 'Frontend MCP Voo carregado com painel de debug ativo');
+        };
+    </script>
+</body>
+</html>

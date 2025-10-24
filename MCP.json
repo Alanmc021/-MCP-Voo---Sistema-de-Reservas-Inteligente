@@ -1,0 +1,12 @@
+{
+  "mcp_servers": {
+    "flight-booking": {
+      "command": "python",
+      "args": ["servidor/server.py"],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}"
+      }
+    }
+  }
+}
